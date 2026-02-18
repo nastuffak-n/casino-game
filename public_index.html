@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ORD Casino - Мультиплеер</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1f2e 0%, #0d111f 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(42, 49, 66, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            overflow: hidden;
+        }
+        
+        header {
+            background: #2a3142;
+            padding: 15px 30px;
+            border-bottom: 3px solid #c8ab42;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #c8ab42;
+        }
+        
+        .game-info {
+            display: flex;
+            gap: 20px;
+            font-size: 1.2rem;
+        }
+        
+        .screen {
+            display: none;
+            padding: 20px;
+        }
+        
+        .active {
+            display: block;
+        }
+        
+        /* Остальные стили из предыдущей версии */
+        .btn { /* ... */ }
+        .player-card { /* ... */ }
+        .round-image { /* ... */ }
+        /* Добавьте все остальные стили из предыдущего примера */
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">ORD CASINO</div>
+            <div class="game-info">
+                <span>Раунд: <span id="current-round">0</span>/<span id="max-rounds">40</span></span>
+                <span>Игроков: <span id="players-count">0</span></span>
+                <span>Статус: <span id="game-status">Ожидание</span></span>
+            </div>
+        </header>
+        
+        <div id="player-setup" class="screen active">
+            <h2>Подключение к игре</h2>
+            <div>
+                <input type="text" id="player-name" placeholder="Ваше имя">
+                <button id="join-game" class="btn">Присоединиться</button>
+            </div>
+        </div>
+        
+        <!-- Остальные экраны игры -->
+        <div id="game-screen" class="screen">
+            <!-- Интерфейс игры -->
+        </div>
+        
+        <div id="error-message" style="display: none; color: red; padding: 10px;"></div>
+    </div>
+
+    <script>
+        const socket = io();
+        let currentPlayerId = null;
+
+        // Подключение к серверу
+        socket.on('connect', () => {
+            currentPlayerId = socket.id;
+            console.log('Connected to server with ID:', currentPlayerId);
+        });
+
+        // Обработка ошибок
+        socket.on('error', (message) => {
+            showError(message);
+        });
+
+        // Обновление состояния игры
+        socket.on('game-state', (state) => {
+            updateGameUI(state);
+        });
+
+        // Функции для работы с UI
+        function joinGame() {
+            const playerName = document.getElementById('player-name').value.trim();
+            if (!playerName) {
+                showError('Введите ваше имя');
+                return;
+            }
+            
+            socket.emit('add-player', {
+                name: playerName,
+                avatar: '' // Можно добавить загрузку аватарки
+            });
+        }
+
+        function updateGameUI(state) {
+            // Обновляем интерфейс в соответствии с состоянием игры
+            document.getElementById('current-round').textContent = state.currentRound;
+            document.getElementById('players-count').textContent = state.players.length;
+            document.getElementById('game-status').textContent = state.status;
+            
+            // Переключаем экраны в зависимости от состояния
+            document.getElementById('player-setup').classList.remove('active');
+            document.getElementById('game-screen').classList.add('active');
+            
+            // Здесь добавить логику отображения игроков, ставок и т.д.
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 3000);
+        }
+
+        // Обработчики событий
+        document.getElementById('join-game').addEventListener('click', joinGame);
+    </script>
+</body>
+</html>
